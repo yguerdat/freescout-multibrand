@@ -4,6 +4,13 @@ All notable changes to this module are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-12-01
+
+### Security
+- Custom CSS: every "<" is now escaped (`\3c `), so the value can never close
+  its `<style>` tag. The previous filter removed `</style` once and could be
+  bypassed by nesting it. Only administrators can edit this field.
+
 ## [1.0.0] — 2026-12-01
 
 ### Added

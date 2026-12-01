@@ -19,7 +19,9 @@ class Brands
     const HOME_PORTAL = 'portal';
     const HOME_KB = 'kb';
 
-    const LOGO_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'];
+    // SVG logos are cleaned on upload by \Helper::uploadFile() (enshrined/svg-sanitize),
+    // as for the logo of FreeScout's Customization module.
+    const LOGO_EXTENSIONS =['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'];
     const LOGO_MIMES = ['image/png', 'image/jpeg', 'image/gif', 'image/svg+xml', 'image/svg', 'image/webp'];
 
     /** Brands resolved during this request, by encoded mailbox ID. */
@@ -234,8 +236,9 @@ class Brands
             $css .= $nav.' .navbar-brand span{display:none !important;}';
         }
         if (trim((string)$brand['css']) !== '') {
-            // The value comes from an administrator; only make sure it cannot close the tag.
-            $css .= "\n".str_ireplace('</style', '', (string)$brand['css']);
+            // The value comes from an administrator; make sure it can never close the tag.
+            // CSS has no use for "<" outside strings, where "\3c " is its escaped form.
+            $css .= "\n".str_replace('<', '\\3c ', (string)$brand['css']);
         }
 
         return $css === '' ? '' : '<style id="multibrand-style">'.$css.'</style>';
