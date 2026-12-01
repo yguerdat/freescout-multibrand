@@ -43,20 +43,87 @@ class Brands
         ];
     }
 
-    /** Banner HTML as stored: dangerous tags and attributes removed. */
+    /** Elements kept in a banner; any other element is replaced by its content. */
+    const BANNER_TAGS = ['div', 'span', 'p', 'br', 'strong', 'b', 'em', 'i', 'u', 'small', 'a',
+        'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'section', 'header', 'hr'];
+    /** Attributes kept in a banner (no event handlers, no style, no src). */
+    const BANNER_ATTRIBUTES = ['class', 'id', 'title', 'lang', 'dir', 'href', 'target', 'rel'];
+
+    /**
+     * Banner HTML as stored: allowlist of elements and attributes, links limited
+     * to http(s), mailto and relative URLs.
+     */
     public static function sanitizeBanner($html)
     {
         $html = trim((string)$html);
-        if ($html === '') {
+        if ($html === '' || !class_exists(\DOMDocument::class)) {
             return '';
         }
-        if (method_exists(\Helper::class, 'stripDangerousTags')) {
-            $html = \Helper::stripDangerousTags($html);
-        } else {
-            $html = strip_tags($html, '<div><span><p><br><strong><b><em><i><a><small><h1><h2><h3><h4><ul><li>');
+
+        $doc = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $doc->loadHTML('<?xml encoding="UTF-8"?><div id="multibrand-root">'.$html.'</div>', LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        $root = $doc->getElementById('multibrand-root');
+        if (!$root) {
+            return '';
+        }
+        self::sanitizeNode($root);
+
+        $out = '';
+        foreach ($root->childNodes as $child) {
+            $out .= $doc->saveHTML($child);
         }
 
-        return $html;
+        return trim($out);
+    }
+
+    protected static function sanitizeNode(\DOMNode $node)
+    {
+        // Copy: the list changes while nodes are replaced.
+        $children = [];
+        foreach ($node->childNodes as $child) {
+            $children[] = $child;
+        }
+        foreach ($children as $child) {
+            if ($child instanceof \DOMElement) {
+                $tag = strtolower($child->tagName);
+                if (in_array($tag, ['script', 'style', 'iframe', 'object', 'embed', 'template', 'noscript', 'svg', 'math'])) {
+                    $node->removeChild($child);
+                    continue;
+                }
+                self::sanitizeNode($child);
+                if (!in_array($tag, self::BANNER_TAGS)) {
+                    // Keep the (already cleaned) content, drop the element.
+                    while ($child->firstChild) {
+                        $node->insertBefore($child->firstChild, $child);
+                    }
+                    $node->removeChild($child);
+                    continue;
+                }
+                $attributes = [];
+                foreach ($child->attributes as $attribute) {
+                    $attributes[] = $attribute->name;
+                }
+                foreach ($attributes as $name) {
+                    $value = $child->getAttribute($name);
+                    $keep = in_array(strtolower($name), self::BANNER_ATTRIBUTES);
+                    if ($keep && strtolower($name) === 'href') {
+                        $keep = (bool)preg_match('#^(https?://|mailto:|/|\#)#i', trim($value));
+                    }
+                    if (!$keep) {
+                        $child->removeAttribute($name);
+                    }
+                }
+                if ($tag === 'a' && $child->getAttribute('target') === '_blank') {
+                    $child->setAttribute('rel', 'noopener noreferrer');
+                }
+            } elseif ($child instanceof \DOMComment || $child instanceof \DOMProcessingInstruction) {
+                $node->removeChild($child);
+            }
+        }
     }
 
     /** Folders of public/ served as static files by the web server. */

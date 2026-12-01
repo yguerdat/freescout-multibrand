@@ -4,6 +4,17 @@ All notable changes to this module are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] — 2026-12-01
+
+### Security
+- **Banner HTML is now cleaned with an allowlist** (DOMDocument): only basic
+  text elements and the attributes `class`, `id`, `title`, `lang`, `dir`,
+  `href`, `target` and `rel` are kept; links must be http(s), mailto or
+  relative. `Helper::stripDangerousTags()` removes dangerous tags but keeps
+  event-handler attributes such as `onerror`, so an administrator could store
+  script in the banner shown to customers. The banner is cleaned again when
+  the page is rendered, which also covers values saved with 1.2.0.
+
 ## [1.2.0] — 2026-12-01
 
 ### Added
