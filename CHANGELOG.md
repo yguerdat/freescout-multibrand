@@ -4,6 +4,10 @@ All notable changes to this module are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.4] — 2026-12-01
+
+Same changes as 1.0.3, whose tag was set on the wrong commit and has no release.
+
 ## [1.0.3] — 2026-12-01
 
 ### Fixed
