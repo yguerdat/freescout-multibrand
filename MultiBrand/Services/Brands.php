@@ -365,16 +365,37 @@ class Brands
         if (!$route || !is_object($route)) {
             return null;
         }
-        $name = (string)$route->getName();
-        if (!preg_match('/^(enduserportal\.(?!settings|widget)|knowledgebase\.(?!widget))/', $name)) {
+        // Widget forms are embedded in other sites. (Agent settings pages are under
+        // /mailbox/…, never matched by the address below.)
+        if (strpos((string)$route->getName(), 'widget') !== false) {
             return null;
         }
-        $encoded_id = $route->parameter('mailbox_id');
-        if (!$encoded_id) {
-            return null;
+        // By address rather than by route name, so that pages other modules add
+        // to the portal or knowledge base (e.g. /help/{id}/org/… of OrgPortal)
+        // are branded too.
+        $encoded_id = self::encodedIdFromPath(request()->path());
+
+        return $encoded_id ? self::forEncodedId($encoded_id) : null;
+    }
+
+    /** Encoded mailbox ID of a portal (/help/{id}…) or knowledge base (/hc/{id}…) address. */
+    public static function encodedIdFromPath($path)
+    {
+        $path = '/'.ltrim((string)$path, '/');
+        if (preg_match('#^/help/([0-9]+)(/|$)#', $path, $m)) {
+            return $m[1];
+        }
+        if (preg_match('#^/(?:[a-zA-Z]{2,3}(?:[_-][a-zA-Z]{2,4})?/)?hc/([0-9]+)(/|$)#', $path, $m)) {
+            return $m[1];
         }
 
-        return self::forEncodedId($encoded_id);
+        return null;
+    }
+
+    /** Is the current page one of the End-User Portal (including pages other modules add to it)? */
+    public static function isPortalPage()
+    {
+        return strpos('/'.ltrim((string)request()->path(), '/'), '/help/') === 0;
     }
 
     public static function logoUrl(array $brand)

@@ -4,6 +4,15 @@ All notable changes to this module are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] — 2026-12-01
+
+### Fixed
+- **Pages other modules add to the portal or knowledge base were not
+  branded** (e.g. `/help/{id}/org/…` of an organizations module). The brand
+  of a page is now found from its address (`/help/{id}…`, `/hc/{id}…`) rather
+  than from the route names of the End-User Portal and Knowledge Base; the
+  portal menu links are added on these pages too.
+
 ## [1.2.1] — 2026-12-01
 
 ### Security

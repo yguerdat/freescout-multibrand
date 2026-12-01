@@ -64,8 +64,7 @@ class MultiBrandServiceProvider extends ServiceProvider
             if ($brand) {
                 echo Brands::styleTag($brand);
                 // Menu links: the Knowledge Base has its own menu setting, the portal has none.
-                $route = request()->route();
-                echo Brands::domScript($brand, $route && strpos((string)$route->getName(), 'enduserportal.') === 0);
+                echo Brands::domScript($brand, Brands::isPortalPage());
             }
         });
 
