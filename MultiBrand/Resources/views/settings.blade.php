@@ -147,6 +147,14 @@
             </div>
 
             <div class="form-group">
+                <label class="col-sm-2 control-label">{{ __('Banner') }}</label>
+                <div class="col-sm-6">
+                    <textarea class="form-control" name="settings[banner]" rows="4" style="font-family: monospace;" placeholder="<div class=&quot;container&quot;>{{ __('Welcome to our support') }}</div>">{{ $val('banner') }}</textarea>
+                    <p class="form-help">{{ __('HTML shown under the header of the portal and knowledge base, in a block with the class multibrand-banner (style it with the custom CSS). Scripts are removed.') }}</p>
+                </div>
+            </div>
+
+            <div class="form-group">
                 <label class="col-sm-2 control-label">{{ __('Custom CSS') }}</label>
                 <div class="col-sm-6">
                     <textarea class="form-control" name="settings[css]" rows="6" style="font-family: monospace;" placeholder=".navbar-brand img { height: 36px; }">{{ $val('css') }}</textarea>

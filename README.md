@@ -28,8 +28,12 @@ Per mailbox (**Mailbox settings › Brand & Domain**):
 - **Logo** of the header, replacing the global one (Customization module).
 - **Header colors** (background and text), and an option to hide the mailbox
   name next to the logo.
+- **Banner**: HTML shown under the header of the portal and knowledge base
+  (dangerous tags removed), in a `.multibrand-banner` block to style with the
+  custom CSS — e.g. a tagline, or text per language with
+  `html[lang^="de"] .my-de { display: inline }`.
 - **Custom CSS** added to the portal and knowledge base pages of the mailbox
-  only.
+  only. `@import` rules (web fonts) are moved to the top of the style sheet.
 
 Agent pages and the embeddable widget forms are never changed.
 

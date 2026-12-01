@@ -4,6 +4,14 @@ All notable changes to this module are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-12-01
+
+### Added
+- **Banner** setting: HTML shown under the header of the portal and knowledge
+  base of the mailbox, in a `.multibrand-banner` block. It is cleaned with
+  FreeScout's `Helper::stripDangerousTags()` when saved and inserted by the
+  same CSP-nonce script as the portal menu links.
+
 ## [1.1.0] — 2026-12-01
 
 ### Added

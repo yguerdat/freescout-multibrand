@@ -2,6 +2,7 @@
     "Added to the pages of the portal and knowledge base of this mailbox only.": "Ajouté uniquement aux pages du portail et de la base de connaissances de cette boîte mail.",
     "Addresses": "Adresses",
     "Also set this domain in the Knowledge Base settings of the mailbox.": "Indiquez aussi ce domaine dans les réglages de la base de connaissances de la boîte mail.",
+    "Banner": "Bandeau",
     "Brand & Domain": "Marque et domaine",
     "Colors as #rrggbb. Leave empty to keep the default look.": "Couleurs au format #rrvvbb. Laissez vide pour garder l'apparence par défaut.",
     "Custom CSS": "CSS personnalisé",
@@ -9,6 +10,7 @@
     "Domain": "Domaine",
     "Domain home": "Accueil du domaine",
     "Give the customer-facing pages of this mailbox (End-User Portal and Knowledge Base) their own domain and look. Agent pages are not changed.": "Donnez aux pages publiques de cette boîte mail (portail client et base de connaissances) leur propre domaine et leur propre apparence. Les pages des agents ne changent pas.",
+    "HTML shown under the header of the portal and knowledge base, in a block with the class multibrand-banner (style it with the custom CSS). Scripts are removed.": "HTML affiché sous l'en-tête du portail et de la base de connaissances, dans un bloc de classe multibrand-banner (à styler avec le CSS personnalisé). Les scripts sont retirés.",
     "Header background": "Fond de l'en-tête",
     "Header text": "Texte de l'en-tête",
     "Hide the mailbox name next to the logo": "Masquer le nom de la boîte mail à côté du logo",
@@ -27,5 +29,6 @@
     "The knowledge base of this mailbox uses :domain: use the same domain here.": "La base de connaissances de cette boîte mail utilise :domain : indiquez le même domaine ici.",
     "The logo could not be saved: :error": "Le logo n'a pas pu être enregistré : :error",
     "This domain is already used by another mailbox.": "Ce domaine est déjà utilisé par une autre boîte mail.",
-    "Use everywhere": "Utiliser partout"
+    "Use everywhere": "Utiliser partout",
+    "Welcome to our support": "Bienvenue sur notre support"
 }

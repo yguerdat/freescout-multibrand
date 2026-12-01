@@ -39,7 +39,24 @@ class Brands
             'header_text'    => '',
             'css'            => '',
             'menu'           => '',
+            'banner'         => '',
         ];
+    }
+
+    /** Banner HTML as stored: dangerous tags and attributes removed. */
+    public static function sanitizeBanner($html)
+    {
+        $html = trim((string)$html);
+        if ($html === '') {
+            return '';
+        }
+        if (method_exists(\Helper::class, 'stripDangerousTags')) {
+            $html = \Helper::stripDangerousTags($html);
+        } else {
+            $html = strip_tags($html, '<div><span><p><br><strong><b><em><i><a><small><h1><h2><h3><h4><ul><li>');
+        }
+
+        return $html;
     }
 
     /** Folders of public/ served as static files by the web server. */
@@ -96,26 +113,33 @@ class Brands
     }
 
     /**
-     * Script adding the menu links of a brand to the navigation bar of its
-     * portal (the portal layout has no hook for it).
+     * Script adding what the portal and knowledge base layouts have no hook for:
+     * the menu links of the brand (portal only, the knowledge base has its own
+     * menu setting) and its banner under the header.
      */
-    public static function menuScript(array $brand)
+    public static function domScript(array $brand, $with_menu)
     {
-        $links = self::menuLinks($brand);
-        if (!$links) {
+        $links = $with_menu ? self::menuLinks($brand) : [];
+        $banner = self::sanitizeBanner($brand['banner']);
+        if (!$links && $banner === '') {
             return '';
         }
-        $json = json_encode($links, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+        $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE;
 
         // FreeScout's Content-Security-Policy only runs inline scripts that carry its nonce.
         $nonce = method_exists(\Helper::class, 'cspNonceAttr') ? ' '.\Helper::cspNonceAttr() : '';
 
-        return '<script id="multibrand-menu"'.$nonce.'>document.addEventListener("DOMContentLoaded",function(){'
-            .'var ul=document.querySelector("#app-navbar-collapse .navbar-nav");if(!ul)return;'
-            .'var links='.$json.';for(var i=links.length-1;i>=0;i--){'
+        return '<script id="multibrand-dom"'.$nonce.'>document.addEventListener("DOMContentLoaded",function(){'
+            .'var links='.json_encode($links, $flags).',banner='.json_encode($banner, $flags).';'
+            .'var ul=document.querySelector("#app-navbar-collapse .navbar-nav");'
+            .'if(ul){for(var i=links.length-1;i>=0;i--){'
             .'var li=document.createElement("li"),a=document.createElement("a");'
             .'a.href=links[i].url;a.textContent=links[i].label;li.className="multibrand-menu-item";li.appendChild(a);'
-            .'ul.insertBefore(li,ul.firstChild);}});</script>';
+            .'ul.insertBefore(li,ul.firstChild);}}'
+            .'var nav=document.querySelector(".navbar-static-top");'
+            .'if(banner&&nav){var d=document.createElement("div");d.className="multibrand-banner";d.innerHTML=banner;'
+            .'nav.parentNode.insertBefore(d,nav.nextSibling);}'
+            .'});</script>';
     }
 
     /** Settings of a mailbox, with defaults for missing values. */

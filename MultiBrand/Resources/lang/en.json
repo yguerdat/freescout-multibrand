@@ -2,6 +2,7 @@
     "Added to the pages of the portal and knowledge base of this mailbox only.": "Added to the pages of the portal and knowledge base of this mailbox only.",
     "Addresses": "Addresses",
     "Also set this domain in the Knowledge Base settings of the mailbox.": "Also set this domain in the Knowledge Base settings of the mailbox.",
+    "Banner": "Banner",
     "Brand & Domain": "Brand & Domain",
     "Colors as #rrggbb. Leave empty to keep the default look.": "Colors as #rrggbb. Leave empty to keep the default look.",
     "Custom CSS": "Custom CSS",
@@ -9,6 +10,7 @@
     "Domain": "Domain",
     "Domain home": "Domain home",
     "Give the customer-facing pages of this mailbox (End-User Portal and Knowledge Base) their own domain and look. Agent pages are not changed.": "Give the customer-facing pages of this mailbox (End-User Portal and Knowledge Base) their own domain and look. Agent pages are not changed.",
+    "HTML shown under the header of the portal and knowledge base, in a block with the class multibrand-banner (style it with the custom CSS). Scripts are removed.": "HTML shown under the header of the portal and knowledge base, in a block with the class multibrand-banner (style it with the custom CSS). Scripts are removed.",
     "Header background": "Header background",
     "Header text": "Header text",
     "Hide the mailbox name next to the logo": "Hide the mailbox name next to the logo",
@@ -27,5 +29,6 @@
     "The knowledge base of this mailbox uses :domain: use the same domain here.": "The knowledge base of this mailbox uses :domain: use the same domain here.",
     "The logo could not be saved: :error": "The logo could not be saved: :error",
     "This domain is already used by another mailbox.": "This domain is already used by another mailbox.",
-    "Use everywhere": "Use everywhere"
+    "Use everywhere": "Use everywhere",
+    "Welcome to our support": "Welcome to our support"
 }
