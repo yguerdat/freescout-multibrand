@@ -23,6 +23,8 @@ Per mailbox (**Mailbox settings › Brand & Domain**):
 - **Use everywhere** (on by default): the portal opened on the main domain
   redirects to the custom domain, and the portal links in e-mails sent to
   customers (sign-in links, ticket links) use the custom domain.
+- **Portal menu**: extra links in the navigation bar of the End-User Portal
+  (e.g. to the knowledge base), as `[Text](URL)`.
 - **Logo** of the header, replacing the global one (Customization module).
 - **Header colors** (background and text), and an option to hide the mailbox
   name next to the logo.
@@ -81,6 +83,10 @@ the webroot method of certbot works well.
   The module trusts a custom domain only for the paths of its mailbox
   (`/help/{id}…`, `/hc/{id}…`, `/{locale}/hc/{id}…`) and for its root, which
   redirects.
+- FreeScout builds the URLs of its style sheets, scripts, fonts and images
+  with its main URL; on a custom domain they are rewritten to that domain, as
+  FreeScout's Content-Security-Policy only allows scripts from the page's
+  domain (and browsers require CORS for cross-domain fonts).
 - Links built while a page is served use the domain of the page, so the portal
   stays on the custom domain once opened there. E-mails are built in the
   background with the main URL of FreeScout: the module rewrites the portal

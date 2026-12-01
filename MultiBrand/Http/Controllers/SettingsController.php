@@ -59,6 +59,7 @@ class SettingsController extends Controller
         $settings['header_bg'] = Brands::normalizeColor($input['header_bg'] ?? '');
         $settings['header_text'] = Brands::normalizeColor($input['header_text'] ?? '');
         $settings['css'] = is_string($input['css'] ?? null) ? $input['css'] : '';
+        $settings['menu'] = is_string($input['menu'] ?? null) ? trim($input['menu']) : '';
 
         // Logo
         try {

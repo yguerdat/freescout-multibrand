@@ -9,39 +9,43 @@ class BrandDomain
 {
     public function handle($request, Closure $next)
     {
-        if (!in_array($request->method(), ['GET', 'HEAD'])) {
-            return $next($request);
-        }
-        $path = '/'.ltrim($request->path(), '/');
-        // Runs for every request: leave quickly when it is none of ours.
-        if ($path !== '/' && strpos($path, '/help/') !== 0) {
-            return $next($request);
-        }
         $host = mb_strtolower($request->getHost());
+        $path = '/'.ltrim($request->path(), '/');
+        $is_read = in_array($request->method(), ['GET', 'HEAD']);
+
+        // Main domain: only the portal of a branded mailbox is of interest.
+        if ($host === mb_strtolower(\Helper::getDomain())) {
+            if ($is_read && preg_match('#^/help/([0-9]+)(/|$)#', $path, $m)) {
+                // Portal of a branded mailbox opened on the main domain (old links):
+                // same page on its custom domain. Widget forms (/help/widget/form/…)
+                // are left alone, they are embedded in other sites.
+                $brand = Brands::forEncodedId($m[1]);
+                if ($brand && $brand['domain'] !== '' && !empty($brand['redirect'])) {
+                    return redirect()->away('https://'.$brand['domain'].$request->getRequestUri());
+                }
+            }
+
+            return $next($request);
+        }
+
+        $brands = Brands::forHost($host);
+        if (!$brands) {
+            return $next($request);
+        }
 
         // Root of a custom domain: the portal or knowledge base of its mailbox.
-        if ($path === '/') {
-            if ($host === mb_strtolower(\Helper::getDomain())) {
-                return $next($request);
-            }
-            $brands = Brands::forHost($host);
-            if ($brands) {
-                return redirect()->away(Brands::homeUrl($brands[0]));
-            }
-
-            return $next($request);
+        if ($path === '/' && $is_read) {
+            return redirect()->away(Brands::homeUrl($brands[0]));
         }
 
-        // Portal of a branded mailbox opened on another domain (main URL, old
-        // links): same page on its custom domain. Widget forms are left alone,
-        // they are embedded in other sites.
-        if (preg_match('#^/help/([0-9]+)(/|$)#', $path, $m)) {
-            $brand = Brands::forEncodedId($m[1]);
-            if ($brand && $brand['domain'] !== '' && !empty($brand['redirect']) && $host !== $brand['domain']) {
-                return redirect()->away('https://'.$brand['domain'].$request->getRequestUri());
-            }
-        }
+        $response = $next($request);
 
-        return $next($request);
+        // Pages of a custom domain load their style sheets, scripts, fonts and
+        // images from the same domain, not from the main URL of FreeScout:
+        // cross-site loads need CORS (fonts) and are blocked by some browsers
+        // and privacy extensions.
+        Brands::localizeAssets($response, $host);
+
+        return $response;
     }
 }

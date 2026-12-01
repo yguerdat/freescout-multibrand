@@ -38,7 +38,84 @@ class Brands
             'header_bg'      => '',
             'header_text'    => '',
             'css'            => '',
+            'menu'           => '',
         ];
+    }
+
+    /** Folders of public/ served as static files by the web server. */
+    const ASSET_PATHS = ['css/', 'js/', 'fonts/', 'img/', 'modules/', 'storage/uploads/', 'favicon'];
+
+    /**
+     * Points the static files of an HTML page (built with the main URL of
+     * FreeScout) to the domain the page is served on.
+     */
+    public static function localizeAssets($response, $host)
+    {
+        if (!is_object($response) || !method_exists($response, 'getContent') || !method_exists($response, 'setContent')) {
+            return;
+        }
+        if ($response instanceof \Symfony\Component\HttpFoundation\BinaryFileResponse
+            || $response instanceof \Symfony\Component\HttpFoundation\StreamedResponse
+        ) {
+            return;
+        }
+        $type = (string)$response->headers->get('Content-Type');
+        if ($type !== '' && stripos($type, 'text/html') === false) {
+            return;
+        }
+        $content = $response->getContent();
+        $app_url = rtrim((string)config('app.url'), '/');
+        if (!is_string($content) || $content === '' || $app_url === '' || strpos($content, $app_url) === false) {
+            return;
+        }
+        $replace = [];
+        foreach (self::ASSET_PATHS as $asset_path) {
+            $replace[$app_url.'/'.$asset_path] = 'https://'.$host.'/'.$asset_path;
+        }
+        $response->setContent(strtr($content, $replace));
+    }
+
+    /**
+     * Links added to the menu of the portal: "[Label](URL)" items, as in the
+     * menu setting of the Knowledge Base. Only http(s) and relative URLs.
+     */
+    public static function menuLinks(array $brand)
+    {
+        $links = [];
+        if (preg_match_all('/\[([^\]]+)\]\(([^)\s]+)\)/', (string)$brand['menu'], $m, PREG_SET_ORDER)) {
+            foreach ($m as $item) {
+                $url = trim($item[2]);
+                if (!preg_match('#^(https?://|/)#i', $url)) {
+                    continue;
+                }
+                $links[] = ['label' => trim($item[1]), 'url' => $url];
+            }
+        }
+
+        return $links;
+    }
+
+    /**
+     * Script adding the menu links of a brand to the navigation bar of its
+     * portal (the portal layout has no hook for it).
+     */
+    public static function menuScript(array $brand)
+    {
+        $links = self::menuLinks($brand);
+        if (!$links) {
+            return '';
+        }
+        $json = json_encode($links, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE);
+
+        // FreeScout's Content-Security-Policy only runs inline scripts that carry its nonce.
+        $nonce = method_exists(\Helper::class, 'cspNonceAttr') ? ' '.\Helper::cspNonceAttr() : '';
+
+        return '<script id="multibrand-menu"'.$nonce.'>document.addEventListener("DOMContentLoaded",function(){'
+            .'var ul=document.querySelector("#app-navbar-collapse .navbar-nav");if(!ul)return;'
+            .'var links='.$json.';for(var i=links.length-1;i>=0;i--){'
+            .'var li=document.createElement("li"),a=document.createElement("a");'
+            .'a.href=links[i].url;a.textContent=links[i].label;li.className="multibrand-menu-item";li.appendChild(a);'
+            .'ul.insertBefore(li,ul.firstChild);}});</script>';
     }
 
     /** Settings of a mailbox, with defaults for missing values. */

@@ -87,6 +87,16 @@
                 </div>
             @endif
 
+            @if ($has_portal)
+                <div class="form-group">
+                    <label class="col-sm-2 control-label">{{ __('Portal menu') }}</label>
+                    <div class="col-sm-6">
+                        <textarea class="form-control" name="settings[menu]" rows="2" placeholder="[{{ __('Knowledge Base') }}]({{ $base }}/hc/{{ $encoded_id }})">{{ $val('menu') }}</textarea>
+                        <p class="form-help">{{ __('Links added to the navigation bar of the End-User Portal, as [Text](URL). The Knowledge Base has its own menu setting.') }}</p>
+                    </div>
+                </div>
+            @endif
+
             <h3 class="subheader">{{ __('Look') }}</h3>
 
             <div class="form-group">
