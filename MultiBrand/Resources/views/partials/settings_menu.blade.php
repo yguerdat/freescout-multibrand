@@ -1,0 +1,1 @@
+<li @if (Route::is('multibrand.settings'))class="active"@endif><a href="{{ route('multibrand.settings', ['mailbox_id' => $mailbox->id]) }}"><i class="glyphicon glyphicon-tint"></i> {{ __('Brand & Domain') }}</a></li>

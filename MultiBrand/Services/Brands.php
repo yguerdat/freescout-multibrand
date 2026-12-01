@@ -1,0 +1,300 @@
+<?php
+
+namespace Modules\MultiBrand\Services;
+
+use App\Mailbox;
+
+/**
+ * Per-mailbox brands: custom domain and look of the customer-facing pages
+ * (End-User Portal and Knowledge Base) of a mailbox.
+ *
+ * Settings are stored in the mailbox meta, under the "multibrand" key.
+ */
+class Brands
+{
+    const META_KEY = 'multibrand';
+    const CACHE_KEY = 'multibrand.brands';
+    const CACHE_MINUTES = 60;
+
+    const HOME_PORTAL = 'portal';
+    const HOME_KB = 'kb';
+
+    const LOGO_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'];
+    const LOGO_MIMES = ['image/png', 'image/jpeg', 'image/gif', 'image/svg+xml', 'image/svg', 'image/webp'];
+
+    /** Brands resolved during this request, by encoded mailbox ID. */
+    protected static $brands = null;
+
+    public static function defaults()
+    {
+        return [
+            'domain'         => '',
+            'redirect'       => true,
+            'home'           => self::HOME_PORTAL,
+            'logo'           => '',
+            'hide_name'      => false,
+            'header_bg'      => '',
+            'header_text'    => '',
+            'css'            => '',
+        ];
+    }
+
+    /** Settings of a mailbox, with defaults for missing values. */
+    public static function settings(Mailbox $mailbox)
+    {
+        $meta = $mailbox->meta[self::META_KEY] ?? [];
+        if (!is_array($meta)) {
+            $meta = [];
+        }
+
+        return array_merge(self::defaults(), $meta);
+    }
+
+    /**
+     * ID used in the End-User Portal and Knowledge Base URLs (/help/{id}, /hc/{id}).
+     * Both modules use the same algorithm (see EndUserPortal::encodeMailboxId()).
+     */
+    public static function encodeMailboxId($mailbox_id)
+    {
+        return (string)crc32(config('app.key').'enduserportal'.$mailbox_id);
+    }
+
+    /**
+     * Every mailbox that has brand settings, keyed by encoded mailbox ID.
+     * Cached: this is read on every request to a custom domain and on every
+     * customer-facing page.
+     */
+    public static function all()
+    {
+        if (self::$brands !== null) {
+            return self::$brands;
+        }
+
+        try {
+            self::$brands = \Cache::remember(self::CACHE_KEY, self::CACHE_MINUTES, function () {
+                $brands = [];
+                foreach (Mailbox::all() as $mailbox) {
+                    if (empty($mailbox->meta[self::META_KEY])) {
+                        continue;
+                    }
+                    $brand = self::settings($mailbox);
+                    $brand['mailbox_id'] = $mailbox->id;
+                    $brand['encoded_id'] = self::encodeMailboxId($mailbox->id);
+                    $brands[$brand['encoded_id']] = $brand;
+                }
+
+                return $brands;
+            });
+        } catch (\Throwable $e) {
+            // Database not ready (installation, migrations): no brands.
+            self::$brands = [];
+        }
+
+        return self::$brands;
+    }
+
+    public static function forget()
+    {
+        self::$brands = null;
+        \Cache::forget(self::CACHE_KEY);
+    }
+
+    public static function forEncodedId($encoded_id)
+    {
+        $brands = self::all();
+
+        return $brands[(string)$encoded_id] ?? null;
+    }
+
+    public static function forMailbox($mailbox_id)
+    {
+        return self::forEncodedId(self::encodeMailboxId($mailbox_id));
+    }
+
+    /** Brands whose custom domain is this host. */
+    public static function forHost($host)
+    {
+        $host = mb_strtolower(trim((string)$host));
+        if ($host === '') {
+            return [];
+        }
+
+        return array_values(array_filter(self::all(), function ($brand) use ($host) {
+            return $brand['domain'] !== '' && $brand['domain'] === $host;
+        }));
+    }
+
+    /**
+     * "https://support.example.com/path" or "Support.Example.com:443" -> "support.example.com".
+     * Returns '' when the value is not a valid host name.
+     */
+    public static function normalizeDomain($value)
+    {
+        $value = mb_strtolower(trim((string)$value));
+        if ($value === '') {
+            return '';
+        }
+        if (strpos($value, '://') === false) {
+            $value = 'https://'.$value;
+        }
+        $host = (string)parse_url($value, PHP_URL_HOST);
+        if (!preg_match('/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$/', $host)) {
+            return '';
+        }
+
+        return $host;
+    }
+
+    /** "#1a2b3c" and "#abc" (also without "#"), else ''. */
+    public static function normalizeColor($value)
+    {
+        $value = trim((string)$value);
+        if ($value !== '' && $value[0] !== '#') {
+            $value = '#'.$value;
+        }
+
+        return preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $value) ? strtolower($value) : '';
+    }
+
+    /** Does this path belong to the portal or knowledge base of this brand? */
+    public static function isBrandPath($path, array $brand)
+    {
+        $path = '/'.ltrim((string)$path, '/');
+        $id = preg_quote($brand['encoded_id'], '#');
+
+        // End-User Portal: /help/{id}, /help/{id}/..., /help/widget/form/{id}
+        if (preg_match('#^/help/(widget/form/)?'.$id.'(/|$)#', $path)) {
+            return true;
+        }
+        // Knowledge Base: /hc/{id}..., /{locale}/hc/{id}...
+        if (preg_match('#^/([a-zA-Z]{2,3}([_-][a-zA-Z]{2,4})?/)?hc/'.$id.'(/|$)#', $path)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /** Where the root of a custom domain leads. */
+    public static function homeUrl(array $brand)
+    {
+        $base = 'https://'.$brand['domain'];
+        if ($brand['home'] === self::HOME_KB) {
+            return $base.'/hc/'.$brand['encoded_id'];
+        }
+
+        return $base.'/help/'.$brand['encoded_id'];
+    }
+
+    /**
+     * Brand of the customer-facing page being rendered (portal or knowledge base
+     * of a mailbox), else null. Agent pages and widget forms are never branded.
+     */
+    public static function current()
+    {
+        $route = request()->route();
+        if (!$route || !is_object($route)) {
+            return null;
+        }
+        $name = (string)$route->getName();
+        if (!preg_match('/^(enduserportal\.(?!settings|widget)|knowledgebase\.(?!widget))/', $name)) {
+            return null;
+        }
+        $encoded_id = $route->parameter('mailbox_id');
+        if (!$encoded_id) {
+            return null;
+        }
+
+        return self::forEncodedId($encoded_id);
+    }
+
+    public static function logoUrl(array $brand)
+    {
+        return $brand['logo'] ? \Helper::uploadedFileUrl($brand['logo']) : '';
+    }
+
+    /** <style> block of a brand for the <head> of its pages. */
+    public static function styleTag(array $brand)
+    {
+        $nav = 'html body .navbar.navbar-static-top';
+        $css = '';
+
+        $bg = self::normalizeColor($brand['header_bg']);
+        if ($bg) {
+            $css .= $nav.'{background-color:'.$bg.' !important;background-image:none !important;border-color:'.$bg.' !important;}';
+            $css .= $nav.' .navbar-collapse{border-color:'.$bg.' !important;}';
+        }
+        $text = self::normalizeColor($brand['header_text']);
+        if ($text) {
+            $css .= $nav.' .navbar-brand,'.$nav.' .navbar-brand span,'.$nav.' .navbar-nav>li>a,'.$nav.' .navbar-nav>.open>a,'
+                .$nav.' .navbar-nav>li>a:hover,'.$nav.' .navbar-nav>li>a:focus{color:'.$text.' !important;}';
+            $css .= $nav.' .navbar-toggle{border-color:'.$text.' !important;}';
+            $css .= $nav.' .navbar-toggle .icon-bar{background-color:'.$text.' !important;}';
+        }
+        if (!empty($brand['hide_name'])) {
+            $css .= $nav.' .navbar-brand span{display:none !important;}';
+        }
+        if (trim((string)$brand['css']) !== '') {
+            // The value comes from an administrator; only make sure it cannot close the tag.
+            $css .= "\n".str_ireplace('</style', '', (string)$brand['css']);
+        }
+
+        return $css === '' ? '' : '<style id="multibrand-style">'.$css.'</style>';
+    }
+
+    /**
+     * Links to the portal of a branded mailbox in an outgoing e-mail use the main
+     * URL of the application (e-mails are built by the queue worker): point them
+     * to the custom domain.
+     */
+    public static function rewriteLinks($text)
+    {
+        if (!is_string($text) || $text === '' || strpos($text, '/help/') === false) {
+            return $text;
+        }
+        $app_url = rtrim((string)config('app.url'), '/');
+        if ($app_url === '') {
+            return $text;
+        }
+        foreach (self::all() as $brand) {
+            if ($brand['domain'] === '' || empty($brand['redirect'])) {
+                continue;
+            }
+            $text = preg_replace(
+                '#'.preg_quote($app_url, '#').'/help/'.preg_quote($brand['encoded_id'], '#').'(?![0-9])#',
+                'https://'.$brand['domain'].'/help/'.$brand['encoded_id'],
+                $text
+            );
+        }
+
+        return $text;
+    }
+
+    /** Applies rewriteLinks() to a Swift message and its text/HTML parts. */
+    public static function rewriteMessage($message)
+    {
+        if (!is_object($message) || !method_exists($message, 'getBody')) {
+            return;
+        }
+        $body = $message->getBody();
+        if (is_string($body)) {
+            $new = self::rewriteLinks($body);
+            if ($new !== $body) {
+                $message->setBody($new);
+            }
+        }
+        if (method_exists($message, 'getChildren')) {
+            foreach ($message->getChildren() as $part) {
+                if ($part instanceof \Swift_Attachment || !method_exists($part, 'getBody')) {
+                    continue;
+                }
+                $body = $part->getBody();
+                if (is_string($body)) {
+                    $new = self::rewriteLinks($body);
+                    if ($new !== $body) {
+                        $part->setBody($new);
+                    }
+                }
+            }
+        }
+    }
+}

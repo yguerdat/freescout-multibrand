@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this module are documented here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/), and the project adheres to
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] — 2026-12-01
+
+### Added
+- Per-mailbox custom domain for the End-User Portal and the Knowledge Base,
+  trusted for the pages of that mailbox only.
+- Root of a custom domain redirects to the portal or the knowledge base.
+- Portal opened on the main domain redirects to the custom domain; portal
+  links in customer e-mails use the custom domain.
+- Per-mailbox logo, header background and text colors, option to hide the
+  mailbox name, and custom CSS for the portal and knowledge base pages.
+- English, French and German translations.

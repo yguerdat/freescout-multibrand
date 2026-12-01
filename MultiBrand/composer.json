@@ -1,0 +1,17 @@
+{
+    "name": "freescout-modules/multibrand",
+    "description": "Per-mailbox custom domain and look for the End-User Portal and Knowledge Base of FreeScout.",
+    "type": "freescout-module",
+    "license": "AGPL-3.0-or-later",
+    "authors": [
+        {
+            "name": "Yannick Guerdat"
+        }
+    ],
+    "require": {},
+    "autoload": {
+        "psr-4": {
+            "Modules\\MultiBrand\\": ""
+        }
+    }
+}
