@@ -4,6 +4,14 @@ All notable changes to this module are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] — 2026-12-01
+
+### Fixed
+- **Settings page opened the mailbox's conversation list.** Its address,
+  `/mailbox/{id}/brand`, was caught by FreeScout's own folder route
+  (`/mailbox/{id}/{folder_id}`). The page is now at `/multibrand/mailbox/{id}`;
+  the "Brand & Domain" entry of the mailbox settings menu points to it.
+
 ## [1.0.1] — 2026-12-01
 
 ### Security

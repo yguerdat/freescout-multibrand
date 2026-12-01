@@ -2,7 +2,7 @@
     "name": "Multi-Brand",
     "alias": "multibrand",
     "description": "One FreeScout, several brands: give the End-User Portal and Knowledge Base of each mailbox its own domain, logo and header colors. Portal links in customer e-mails follow the brand's domain.",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "active": 0,
     "order": 0,
     "keywords": ["brand", "multi-brand", "white label", "domain", "custom domain", "end-user portal", "knowledge base", "logo"],
