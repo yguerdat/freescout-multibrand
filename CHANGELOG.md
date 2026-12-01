@@ -4,6 +4,12 @@ All notable changes to this module are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.3] — 2026-12-01
+
+### Fixed
+- `@import` rules of the custom CSS (e.g. web fonts) are moved to the top of
+  the generated style sheet: browsers ignore them after other rules.
+
 ## [1.0.2] — 2026-12-01
 
 ### Fixed

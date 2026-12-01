@@ -220,6 +220,14 @@ class Brands
         $nav = 'html body .navbar.navbar-static-top';
         $css = '';
 
+        // @import rules (e.g. web fonts) only work at the top of a style sheet.
+        $custom = (string)$brand['css'];
+        $imports = '';
+        if (preg_match_all('/@import\s+[^;]+;/i', $custom, $m)) {
+            $imports = implode("\n", $m[0])."\n";
+            $custom = str_replace($m[0], '', $custom);
+        }
+
         $bg = self::normalizeColor($brand['header_bg']);
         if ($bg) {
             $css .= $nav.'{background-color:'.$bg.' !important;background-image:none !important;border-color:'.$bg.' !important;}';
@@ -235,13 +243,15 @@ class Brands
         if (!empty($brand['hide_name'])) {
             $css .= $nav.' .navbar-brand span{display:none !important;}';
         }
-        if (trim((string)$brand['css']) !== '') {
-            // The value comes from an administrator; make sure it can never close the tag.
-            // CSS has no use for "<" outside strings, where "\3c " is its escaped form.
-            $css .= "\n".str_replace('<', '\\3c ', (string)$brand['css']);
+        if (trim($custom) !== '') {
+            $css .= "\n".$custom;
         }
+        $css = $imports.$css;
+        // The custom CSS comes from an administrator; make sure it can never close the tag.
+        // CSS has no use for "<" outside strings, where "\3c " is its escaped form.
+        $css = str_replace('<', '\\3c ', $css);
 
-        return $css === '' ? '' : '<style id="multibrand-style">'.$css.'</style>';
+        return trim($css) === '' ? '' : '<style id="multibrand-style">'.$css.'</style>';
     }
 
     /**
